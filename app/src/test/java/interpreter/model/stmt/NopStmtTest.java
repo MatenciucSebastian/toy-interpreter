@@ -18,8 +18,8 @@ class NopStmtTest {
     @Test
     void executeLeavesStateUnchanged() throws MyException {
         IStmt nop = new NopStmt();
-        PrgState result = nop.execute(state);
+        var result = nop.execute(state);
 
-        assertEquals(state, result);
+        assertTrue(result.isEmpty());
     }
 }
