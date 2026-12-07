@@ -67,4 +67,17 @@ class MyDictionaryTest {
         dictionary.put("c", 3);
         assertEquals(Map.of("a", 1), copy);
     }
+
+    @Test
+    void copyHasTheSameEntriesButIsIndependent() throws ADTException {
+        dictionary.put("a", 1);
+        IDictionary<String, Integer> copy = dictionary.copy();
+        assertEquals(Map.of("a", 1), copy.toMap());
+
+        copy.update("a", 2);
+        copy.put("b", 3);
+        dictionary.remove("a");
+        assertEquals(Map.of("a", 2, "b", 3), copy.toMap());
+        assertTrue(dictionary.toMap().isEmpty());
+    }
 }
