@@ -1,6 +1,7 @@
 package interpreter.model;
 
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.StatementException;
 import interpreter.model.exp.VarExp;
 import interpreter.model.stmt.CompStmt;
 import interpreter.model.stmt.IStmt;
@@ -40,6 +41,7 @@ public class PrgStateTest {
         state.getHeap().allocate(new IntValue(20));
 
         String expected = """
+                Id: %d
                 ExeStack:
                 (nop; print(v))
                 SymTable:
@@ -50,8 +52,29 @@ public class PrgStateTest {
                 test.in
                 Heap:
                 1 --> 20
-                """;
+                """.formatted(state.getId());
         assertEquals(expected, state.toLogString());
+    }
+
+    @Test
+    void everyStateGetsItsOwnId() {
+        assertNotEquals(PrgState.of(PROGRAM).getId(), PrgState.of(PROGRAM).getId());
+    }
+
+    @Test
+    void isNotCompletedUntilTheStackIsEmpty() throws MyException {
+        PrgState state = PrgState.of(new NopStmt());
+        assertTrue(state.isNotCompleted());
+        state.oneStep();
+        assertFalse(state.isNotCompleted());
+    }
+
+    @Test
+    void oneStepOnEmptyStackThrows() throws MyException {
+        PrgState state = PrgState.of(new NopStmt());
+        state.getExeStack().pop();
+        var ex = assertThrows(StatementException.class, state::oneStep);
+        assertTrue(ex.getMessage().contains("stack is empty"));
     }
 
     @Test
@@ -67,6 +90,7 @@ public class PrgStateTest {
         state.getExeStack().pop().execute(state);
 
         String expected = """
+                Id: %d
                 ExeStack:
                 nop
                 print(v)
@@ -74,7 +98,7 @@ public class PrgStateTest {
                 Out:
                 FileTable:
                 Heap:
-                """;
+                """.formatted(state.getId());
         assertEquals(expected, state.toLogString());
     }
 }

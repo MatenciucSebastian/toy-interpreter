@@ -1,13 +1,11 @@
 package interpreter.controller;
 
 import interpreter.exceptions.MyException;
-import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.exp.ValueExp;
 import interpreter.model.stmt.CompStmt;
 import interpreter.model.stmt.IStmt;
 import interpreter.model.stmt.NewStmt;
-import interpreter.model.stmt.NopStmt;
 import interpreter.model.stmt.VarDeclStmt;
 import interpreter.model.type.IntType;
 import interpreter.model.type.RefType;
@@ -51,17 +49,6 @@ class ControllerTest {
         PrgState state = run(Examples.EX3);
         assertTrue(state.getExeStack().isEmpty());
         assertEquals(new IntValue(2), state.getOut().get(0));
-    }
-
-    @Test
-    void oneStepOnEmptyStackThrows() throws MyException {
-        PrgState state = PrgState.of(new NopStmt());
-        state.getExeStack().pop();
-
-        Controller controller = new Controller(new Repository(state, dir.resolve("log.txt").toString()), false);
-
-        var ex = assertThrows(StatementException.class, () -> controller.oneStep(state));
-        assertTrue(ex.getMessage().contains("stack is empty"));
     }
 
     @Test
