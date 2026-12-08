@@ -1,7 +1,6 @@
 package interpreter.view;
 
 import interpreter.controller.Controller;
-import interpreter.exceptions.MyException;
 import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.stmt.IStmt;
@@ -24,7 +23,7 @@ class ExamplesTest {
     @TempDir
     Path dir;
 
-    private PrgState run(IStmt program) throws MyException {
+    private PrgState run(IStmt program) throws Exception {
         PrgState state = PrgState.of(program);
         var repo = new Repository(state, dir.resolve("log.txt").toString());
         new Controller(repo, false).allStep();
@@ -66,7 +65,7 @@ class ExamplesTest {
     }
 
     @Test
-    void example5PrintsFive() throws MyException {
+    void example5PrintsFive() throws Exception {
         PrgState s = run(Examples.EX5);
         assertTrue(s.getExeStack().isEmpty());
         assertEquals(1, s.getOut().size());
@@ -77,7 +76,7 @@ class ExamplesTest {
     private static final IType REF_INT = new RefType(INT);
 
     @Test
-    void example6PrintsTheTwoReferences() throws MyException {
+    void example6PrintsTheTwoReferences() throws Exception {
         PrgState s = run(Examples.EX6);
         assertEquals(Map.of(1, new IntValue(20), 2, new RefValue(1, INT)), s.getHeap().getContent());
         assertEquals(Map.of("v", new RefValue(1, INT), "a", new RefValue(2, REF_INT)), s.getSymTable().toMap());
@@ -85,7 +84,7 @@ class ExamplesTest {
     }
 
     @Test
-    void example7PrintsTwentyAndTwentyFive() throws MyException {
+    void example7PrintsTwentyAndTwentyFive() throws Exception {
         PrgState s = run(Examples.EX7);
         assertEquals(Map.of(1, new IntValue(20), 2, new RefValue(1, INT)), s.getHeap().getContent());
         assertEquals(Map.of("v", new RefValue(1, INT), "a", new RefValue(2, REF_INT)), s.getSymTable().toMap());
@@ -93,7 +92,7 @@ class ExamplesTest {
     }
 
     @Test
-    void example8PrintsTwentyAndThirtyFive() throws MyException {
+    void example8PrintsTwentyAndThirtyFive() throws Exception {
         PrgState s = run(Examples.EX8);
         assertEquals(Map.of(1, new IntValue(30)), s.getHeap().getContent());
         assertEquals(Map.of("v", new RefValue(1, INT)), s.getSymTable().toMap());
@@ -101,7 +100,7 @@ class ExamplesTest {
     }
 
     @Test
-    void example9PrintsTwentyWithTheSafeGarbageCollector() throws MyException {
+    void example9PrintsTwentyWithTheSafeGarbageCollector() throws Exception {
         PrgState s = run(Examples.EX9);
         assertEquals(List.of(new IntValue(20)), s.getOut().toList());
         // location 1 is reachable only through location 2, and it is still there
@@ -110,7 +109,7 @@ class ExamplesTest {
     }
 
     @Test
-    void example10CountsDownFromFourToZero() throws MyException {
+    void example10CountsDownFromFourToZero() throws Exception {
         PrgState s = run(Examples.EX10);
         assertEquals(List.of(new IntValue(4), new IntValue(3), new IntValue(2), new IntValue(1), new IntValue(0)),
                 s.getOut().toList());
