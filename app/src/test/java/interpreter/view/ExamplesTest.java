@@ -114,4 +114,23 @@ class ExamplesTest {
         assertEquals(List.of(new IntValue(4), new IntValue(3), new IntValue(2), new IntValue(1), new IntValue(0)),
                 s.getOut().toList());
     }
+
+    @Test
+    void example11RunsTwoThreadsOverTheSameHeapAndOut() throws Exception {
+        PrgState main = PrgState.of(Examples.EX11);
+        var repo = new Repository(main, dir.resolve("log.txt").toString());
+        new Controller(repo, false).allStep();
+
+        // main finishes four rounds before the child, so only the child is left in the repository
+        assertEquals(1, repo.getPrgList().size());
+        PrgState child = repo.getPrgList().getFirst();
+        assertNotEquals(main.getId(), child.getId());
+        assertEquals(Map.of("v", new IntValue(10), "a", new RefValue(1, INT)), main.getSymTable().toMap());
+        assertEquals(Map.of("v", new IntValue(32), "a", new RefValue(1, INT)), child.getSymTable().toMap());
+        assertEquals(Map.of(1, new IntValue(30)), main.getHeap().getContent());
+        // the four prints fall in four different rounds (main, main, child, child: 2, 3, 6 and 7 rounds after
+        // the fork), so the order is fixed
+        assertEquals(List.of(new IntValue(10), new IntValue(30), new IntValue(32), new IntValue(30)),
+                main.getOut().toList());
+    }
 }
