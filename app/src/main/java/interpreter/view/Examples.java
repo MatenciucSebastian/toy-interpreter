@@ -118,4 +118,42 @@ public class Examples {
                                                                     new PrintStmt(new ReadHeapExp(new VarExp("a"))))))),
                                             new CompStmt(new PrintStmt(new VarExp("v")),
                                                     new PrintStmt(new ReadHeapExp(new VarExp("a")))))))));
+
+    // Ex12-Ex18 are ill typed: the type checker rejects them, so they never run
+
+    // Ex12: int v; v = true
+    public static final IStmt EX12 = new CompStmt(new VarDeclStmt("v", new IntType()),
+            new AssignStmt("v", new ValueExp(new BoolValue(true))));
+
+    // Ex13: Ref int a; new(a, true)
+    public static final IStmt EX13 = new CompStmt(new VarDeclStmt("a", new RefType(new IntType())),
+            new NewStmt("a", new ValueExp(new BoolValue(true))));
+
+    // Ex14: int v; (while (v) print(v))
+    public static final IStmt EX14 = new CompStmt(new VarDeclStmt("v", new IntType()),
+            new WhileStmt(new VarExp("v"), new PrintStmt(new VarExp("v"))));
+
+    // Ex15: int v; print(rH(v))
+    public static final IStmt EX15 = new CompStmt(new VarDeclStmt("v", new IntType()),
+            new PrintStmt(new ReadHeapExp(new VarExp("v"))));
+
+    // Ex16: bool c; c = true; (if c then int x else int x); print(x)
+    public static final IStmt EX16 = new CompStmt(new VarDeclStmt("c", new BoolType()),
+            new CompStmt(new AssignStmt("c", new ValueExp(new BoolValue(true))),
+                    new CompStmt(new IfStmt(new VarExp("c"),
+                            new VarDeclStmt("x", new IntType()),
+                            new VarDeclStmt("x", new IntType())),
+                            new PrintStmt(new VarExp("x")))));
+
+    // Ex17: int v; fork(int w); print(w)
+    public static final IStmt EX17 = new CompStmt(new VarDeclStmt("v", new IntType()),
+            new CompStmt(new ForkStmt(new VarDeclStmt("w", new IntType())),
+                    new PrintStmt(new VarExp("w"))));
+
+    // Ex18: int v; (if (v < 1) then print(v) else print(true + 1)) - the error is in the branch that never runs
+    public static final IStmt EX18 = new CompStmt(new VarDeclStmt("v", new IntType()),
+            new IfStmt(new RelationalExp(RelOp.LT, new VarExp("v"), new ValueExp(new IntValue(1))),
+                    new PrintStmt(new VarExp("v")),
+                    new PrintStmt(new ArithExp(ArithOp.ADD, new ValueExp(new BoolValue(true)),
+                            new ValueExp(new IntValue(1))))));
 }
