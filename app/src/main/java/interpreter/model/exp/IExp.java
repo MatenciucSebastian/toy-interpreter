@@ -8,9 +8,5 @@ import interpreter.model.value.IValue;
 
 public interface IExp {
     IValue eval(IDictionary<String, IValue> symTable, IHeap heap) throws MyException;
-
-    // the type of the expression; default only until every expression has its own
-    default IType typecheck(IDictionary<String, IType> typeEnv) throws MyException {
-        throw new UnsupportedOperationException("typecheck is not written yet for " + this);
-    }
+    IType typecheck(IDictionary<String, IType> typeEnv) throws MyException;     // the type of the expression
 }

@@ -2,10 +2,12 @@ package interpreter.model.exp;
 
 import interpreter.exceptions.ExpressionException;
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.adt.IDictionary;
 import interpreter.model.adt.IHeap;
 import interpreter.model.adt.MyDictionary;
 import interpreter.model.adt.MyHeap;
+import interpreter.model.type.IType;
 import interpreter.model.type.IntType;
 import interpreter.model.type.RefType;
 import interpreter.model.value.IValue;
@@ -62,5 +64,21 @@ class ReadHeapExpTest {
     @Test
     void toStringIsRHOfTheExpression() {
         assertEquals("rH(rH(a))", new ReadHeapExp(new ReadHeapExp(new VarExp("a"))).toString());
+    }
+
+    @Test
+    void theTypeIsTheOneInsideTheReference() throws MyException {
+        IDictionary<String, IType> typeEnv = new MyDictionary<>();
+        typeEnv.put("a", new RefType(new RefType(new IntType())));
+        IExp once = new ReadHeapExp(new VarExp("a"));
+        assertEquals(new RefType(new IntType()), once.typecheck(typeEnv));
+        assertEquals(new IntType(), new ReadHeapExp(once).typecheck(typeEnv));
+    }
+
+    @Test
+    void theTypeCheckerRejectsAnArgumentThatIsNotAReference() {
+        IExp e = new ReadHeapExp(new ValueExp(new IntValue(1)));
+        var ex = assertThrows(TypeCheckException.class, () -> e.typecheck(new MyDictionary<>()));
+        assertEquals("the argument of rH(1) is not a reference", ex.getMessage());
     }
 }

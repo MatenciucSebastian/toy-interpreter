@@ -2,10 +2,12 @@ package interpreter.model.exp;
 
 import interpreter.exceptions.ExpressionException;
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.model.adt.IDictionary;
 import interpreter.model.adt.IHeap;
 import interpreter.model.adt.MyDictionary;
 import interpreter.model.adt.MyHeap;
+import interpreter.model.type.BoolType;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IValue;
 import interpreter.model.value.IntValue;
@@ -93,5 +95,23 @@ class RelationalExpTest {
     void toStringIsInInfixForm() {
         assertEquals("(a <= 7)", new RelationalExp(RelOp.LE, new VarExp("a"), num(7)).toString());
         assertEquals("(1 != 2)", new RelationalExp(RelOp.NE, num(1), num(2)).toString());
+    }
+
+    @Test
+    void everyOperatorHasTypeBool() throws MyException {
+        for (RelOp op : RelOp.values())
+            assertEquals(new BoolType(), new RelationalExp(op, num(1), num(2)).typecheck(new MyDictionary<>()));
+    }
+
+    @Test
+    void theTypeCheckerRejectsAnOperandThatIsNotAnInteger() {
+        IExp bool = new ValueExp(TRUE);
+        var first = assertThrows(TypeCheckException.class,
+                () -> new RelationalExp(RelOp.LT, bool, num(1)).typecheck(new MyDictionary<>()));
+        assertEquals("first operand of (true < 1) is not an integer", first.getMessage());
+        // == compares only integers, so two booleans are rejected too
+        var second = assertThrows(TypeCheckException.class,
+                () -> new RelationalExp(RelOp.EQ, num(1), bool).typecheck(new MyDictionary<>()));
+        assertEquals("second operand of (1 == true) is not an integer", second.getMessage());
     }
 }
