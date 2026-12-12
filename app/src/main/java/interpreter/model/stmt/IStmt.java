@@ -8,8 +8,6 @@ import java.util.Optional;
 public interface IStmt {
     Optional<PrgState> execute(PrgState state) throws MyException;
 
-    // the type environment after the statement; default only until every statement has its own
-    default IDictionary<String, IType> typecheck(IDictionary<String, IType> typeEnv) throws MyException {
-        throw new UnsupportedOperationException("typecheck is not written yet for " + this);
-    }
+    // the type environment after the statement
+    IDictionary<String, IType> typecheck(IDictionary<String, IType> typeEnv) throws MyException;
 }

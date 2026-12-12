@@ -1,8 +1,12 @@
 package interpreter.model.stmt;
 
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
+import interpreter.model.adt.IDictionary;
+import interpreter.model.adt.MyDictionary;
+import interpreter.model.type.IType;
 import interpreter.model.exp.ValueExp;
 import interpreter.model.exp.VarExp;
 import interpreter.model.type.IntType;
@@ -12,6 +16,7 @@ import interpreter.model.value.IntValue;
 import interpreter.model.value.RefValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HeapStmtTest {
@@ -116,5 +121,52 @@ class HeapStmtTest {
     void toStringGivesTheStatementsInTheirUsualForm() {
         assertEquals("new(v, 20)", new NewStmt("v", num(20)).toString());
         assertEquals("wH(v, 30)", new WriteHeapStmt("v", num(30)).toString());
+    }
+
+    // typecheck of new and wH: the variable has type Ref T, the expression has type T
+
+    private static IDictionary<String, IType> typeEnv() throws MyException {
+        IDictionary<String, IType> typeEnv = new MyDictionary<>();
+        typeEnv.put("v", new RefType(new IntType()));
+        typeEnv.put("a", new RefType(new RefType(new IntType())));
+        typeEnv.put("x", new IntType());
+        return typeEnv;
+    }
+
+    private static String rejectionOf(IStmt stmt) {
+        return assertThrows(TypeCheckException.class, () -> stmt.typecheck(typeEnv())).getMessage();
+    }
+
+    @Test
+    void typecheckAcceptsNewAndWriteOfTheInnerType() throws MyException {
+        for (IStmt stmt : List.of(new NewStmt("v", num(20)), new NewStmt("a", new VarExp("v")),
+                new WriteHeapStmt("v", num(30)), new WriteHeapStmt("a", new VarExp("v"))))
+            assertEquals(typeEnv().toMap(), stmt.typecheck(typeEnv()).toMap());
+    }
+
+    @Test
+    void typecheckRejectsNewAndWriteOfTheWrongType() {
+        var bool = new ValueExp(new BoolValue(true));
+        assertEquals("new: the variable has type Ref(int), the expression has type bool",
+                rejectionOf(new NewStmt("v", bool)));
+        assertEquals("wH: the variable has type Ref(int), the expression has type bool",
+                rejectionOf(new WriteHeapStmt("v", bool)));
+        // a is a Ref(Ref(int)): an int is one level too deep
+        assertEquals("new: the variable has type Ref(Ref(int)), the expression has type int",
+                rejectionOf(new NewStmt("a", num(1))));
+    }
+
+    @Test
+    void typecheckRejectsNewAndWriteOnAVariableThatIsNotAReference() {
+        assertEquals("new: the variable has type int, the expression has type int",
+                rejectionOf(new NewStmt("x", num(1))));
+        assertEquals("wH: the variable has type int, the expression has type int",
+                rejectionOf(new WriteHeapStmt("x", num(1))));
+    }
+
+    @Test
+    void typecheckRejectsNewAndWriteOnAnUndeclaredVariable() {
+        assertEquals("new: variable y is not declared", rejectionOf(new NewStmt("y", num(1))));
+        assertEquals("wH: variable y is not declared", rejectionOf(new WriteHeapStmt("y", num(1))));
     }
 }

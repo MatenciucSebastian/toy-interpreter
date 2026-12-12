@@ -1,8 +1,13 @@
 package interpreter.model.stmt;
 
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
+import interpreter.model.adt.IDictionary;
+import interpreter.model.adt.MyDictionary;
+import interpreter.model.type.IType;
+import interpreter.model.type.StringType;
 import interpreter.model.exp.ValueExp;
 import interpreter.model.exp.VarExp;
 import interpreter.model.type.BoolType;
@@ -17,6 +22,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FileStmtTest {
@@ -173,5 +179,41 @@ class FileStmtTest {
         assertEquals("openRFile(varf)", new OpenRFileStmt(varf).toString());
         assertEquals("readFile(varf, varc)", new ReadFileStmt(varf, "varc").toString());
         assertEquals("closeRFile(varf)", new CloseRFileStmt(varf).toString());
+    }
+
+    // typecheck: the file name is a string, the variable of readFile is an int
+
+    private static IDictionary<String, IType> typeEnv() throws MyException {
+        IDictionary<String, IType> typeEnv = new MyDictionary<>();
+        typeEnv.put("varf", new StringType());
+        typeEnv.put("varc", new IntType());
+        return typeEnv;
+    }
+
+    private static String rejectionOf(IStmt stmt) {
+        return assertThrows(TypeCheckException.class, () -> stmt.typecheck(typeEnv())).getMessage();
+    }
+
+    @Test
+    void typecheckAcceptsAStringFileNameAndAnIntVariable() throws MyException {
+        var varf = new VarExp("varf");
+        for (IStmt stmt : List.of(new OpenRFileStmt(varf), new ReadFileStmt(varf, "varc"), new CloseRFileStmt(varf)))
+            assertEquals(typeEnv().toMap(), stmt.typecheck(typeEnv()).toMap());
+    }
+
+    @Test
+    void typecheckRejectsAFileNameThatIsNotAString() {
+        var varc = new VarExp("varc");
+        assertEquals("openRFile: varc is not a string", rejectionOf(new OpenRFileStmt(varc)));
+        assertEquals("readFile: varc is not a string", rejectionOf(new ReadFileStmt(varc, "varc")));
+        assertEquals("closeRFile: varc is not a string", rejectionOf(new CloseRFileStmt(varc)));
+    }
+
+    @Test
+    void typecheckRejectsReadFileIntoAVariableThatIsNotAnInt() {
+        assertEquals("readFile: variable varf is not of type int",
+                rejectionOf(new ReadFileStmt(new VarExp("varf"), "varf")));
+        assertEquals("readFile: variable y is not declared",
+                rejectionOf(new ReadFileStmt(new VarExp("varf"), "y")));
     }
 }
