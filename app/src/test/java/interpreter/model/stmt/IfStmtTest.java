@@ -1,8 +1,12 @@
 package interpreter.model.stmt;
 
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
+import interpreter.model.exp.IExp;
+import interpreter.model.exp.VarExp;
+import interpreter.model.type.IntType;
 import interpreter.model.adt.*;
 import interpreter.model.exp.ValueExp;
 import interpreter.model.value.BoolValue;
@@ -45,5 +49,34 @@ class IfStmtTest {
         IStmt stmt = new IfStmt(new ValueExp(new IntValue(1)), new NopStmt(), new NopStmt());
         var ex = assertThrows(StatementException.class, () -> stmt.execute(state));
         assertTrue(ex.getMessage().contains("not a boolean"));
+    }
+
+    private static final IExp TRUE = new ValueExp(new BoolValue(true));
+
+    @Test
+    void aVariableDeclaredInABranchIsUnknownAfterTheIf() throws MyException {
+        // both branches declare x: each one is checked in its own copy
+        IStmt stmt = new IfStmt(TRUE, new VarDeclStmt("x", new IntType()), new VarDeclStmt("x", new IntType()));
+        assertTrue(stmt.typecheck(new MyDictionary<>()).toMap().isEmpty());
+
+        IStmt program = new CompStmt(stmt, new PrintStmt(new VarExp("x")));
+        var ex = assertThrows(TypeCheckException.class, () -> program.typecheck(new MyDictionary<>()));
+        assertEquals("variable x is not declared", ex.getMessage());
+    }
+
+    @Test
+    void typecheckRejectsANonBooleanCondition() {
+        IStmt stmt = new IfStmt(new ValueExp(new IntValue(1)), new NopStmt(), new NopStmt());
+        var ex = assertThrows(TypeCheckException.class, () -> stmt.typecheck(new MyDictionary<>()));
+        assertEquals("the condition of (if 1 then nop else nop) is not a boolean", ex.getMessage());
+    }
+
+    @Test
+    void typecheckFindsAnErrorInEitherBranch() {
+        IStmt bad = new PrintStmt(new VarExp("x"));
+        assertThrows(TypeCheckException.class,
+                () -> new IfStmt(TRUE, bad, new NopStmt()).typecheck(new MyDictionary<>()));
+        assertThrows(TypeCheckException.class,
+                () -> new IfStmt(TRUE, new NopStmt(), bad).typecheck(new MyDictionary<>()));
     }
 }

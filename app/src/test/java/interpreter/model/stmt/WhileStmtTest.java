@@ -1,8 +1,12 @@
 package interpreter.model.stmt;
 
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.TypeCheckException;
 import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
+import interpreter.model.adt.IDictionary;
+import interpreter.model.adt.MyDictionary;
+import interpreter.model.type.IType;
 import interpreter.model.exp.ArithExp;
 import interpreter.model.exp.ArithOp;
 import interpreter.model.exp.RelOp;
@@ -15,6 +19,7 @@ import interpreter.model.value.IValue;
 import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.Test;
 import java.util.List;
+import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WhileStmtTest {
@@ -76,5 +81,35 @@ class WhileStmtTest {
     @Test
     void toStringShowsTheConditionAndTheBody() {
         assertEquals("(while ((v > 0)) (print(v); v=(v - 1)))", COUNTDOWN.toString());
+    }
+
+    @Test
+    void typecheckAcceptsTheCountdownAndReturnsTheSameEnvironment() throws MyException {
+        IDictionary<String, IType> typeEnv = new MyDictionary<>();
+        typeEnv.put("v", new IntType());
+        assertEquals(Map.of("v", new IntType()), COUNTDOWN.typecheck(typeEnv).toMap());
+    }
+
+    @Test
+    void aVariableDeclaredInTheBodyIsUnknownAfterTheLoop() throws MyException {
+        IStmt loop = new WhileStmt(new ValueExp(new BoolValue(false)), new VarDeclStmt("x", new IntType()));
+        assertTrue(loop.typecheck(new MyDictionary<>()).toMap().isEmpty());
+
+        IStmt program = new CompStmt(loop, new PrintStmt(new VarExp("x")));
+        var ex = assertThrows(TypeCheckException.class, () -> program.typecheck(new MyDictionary<>()));
+        assertEquals("variable x is not declared", ex.getMessage());
+    }
+
+    @Test
+    void typecheckRejectsANonBooleanCondition() {
+        IStmt loop = new WhileStmt(num(1), new NopStmt());
+        var ex = assertThrows(TypeCheckException.class, () -> loop.typecheck(new MyDictionary<>()));
+        assertEquals("the condition of (while (1) nop) is not a boolean", ex.getMessage());
+    }
+
+    @Test
+    void typecheckFindsAnErrorInTheBody() {
+        IStmt loop = new WhileStmt(new ValueExp(new BoolValue(false)), new PrintStmt(new VarExp("x")));
+        assertThrows(TypeCheckException.class, () -> loop.typecheck(new MyDictionary<>()));
     }
 }
